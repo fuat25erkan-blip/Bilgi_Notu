@@ -25,24 +25,39 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Android SDK ortamını hazırla
+      - name: Android SDK komut satırı araçlarını kur
         uses: android-actions/setup-android@v3
+
+      - name: SDK lisanslarını kabul et ve gerekli platformu kur
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Bilgi_Notu.zip dosyasını aç
         run: |
           test -f Bilgi_Notu.zip
           mkdir -p android_project
           unzip -o Bilgi_Notu.zip -d android_project
-          test -f android_project/settings.gradle
-          test -f android_project/app/build.gradle
+          echo "ZIP içeriği:"
+          find android_project -maxdepth 3 -type f | head -80
+          test -f android_project/settings.gradle -o -f android_project/settings.gradle.kts
+
+      - name: Android proje kökünü bul
+        run: |
+          ROOT="$(find android_project -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit | xargs dirname)"
+          if [ -z "$ROOT" ]; then
+            echo "settings.gradle bulunamadı. ZIP'in içindeki Android proje yapısını kontrol edin."
+            exit 1
+          fi
+          echo "PROJECT_ROOT=$ROOT" >> "$GITHUB_ENV"
+          echo "Gradle proje kökü: $ROOT"
 
       - name: Debug APK oluştur
-        working-directory: android_project
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon -p "$PROJECT_ROOT" assembleDebug
 
       - name: APK dosyasını yükle
         uses: actions/upload-artifact@v4
         with:
           name: Bilgi-Notu-APK
-          path: android_project/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_ROOT }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

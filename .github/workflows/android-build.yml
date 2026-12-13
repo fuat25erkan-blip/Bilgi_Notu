@@ -10,6 +10,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Kodları indir
         uses: actions/checkout@v4
@@ -25,39 +26,58 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Android SDK komut satırı araçlarını kur
-        uses: android-actions/setup-android@v3
+      # Sabit Android komut satırı araçları sürümü ile SDK kurulumunu kararlı hale getirir.
+      - name: Android SDK ortamını hazırla
+        uses: android-actions/setup-android@v4
+        with:
+          cmdline-tools-version: 15859902
+          packages: 'platform-tools'
 
-      - name: SDK lisanslarını kabul et ve gerekli platformu kur
+      - name: Gerekli Android SDK paketlerini kur
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager --sdk_root="$ANDROID_SDK_ROOT" --install \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "platform-tools"
+          yes | sdkmanager --sdk_root="$ANDROID_SDK_ROOT" --licenses
 
-      - name: Bilgi_Notu.zip dosyasını aç
+      - name: Bilgi_Notu.zip dosyasını aç ve proje kökünü bul
         run: |
-          test -f Bilgi_Notu.zip
+          test -f Bilgi_Notu.zip || {
+            echo "Bilgi_Notu.zip depo ana dizininde bulunamadı."
+            exit 1
+          }
+
           mkdir -p android_project
           unzip -o Bilgi_Notu.zip -d android_project
-          echo "ZIP içeriği:"
-          find android_project -maxdepth 3 -type f | head -80
-          test -f android_project/settings.gradle -o -f android_project/settings.gradle.kts
 
-      - name: Android proje kökünü bul
-        run: |
-          ROOT="$(find android_project -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit | xargs dirname)"
+          ROOT="$(find android_project -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit | xargs -r dirname)"
+
           if [ -z "$ROOT" ]; then
-            echo "settings.gradle bulunamadı. ZIP'in içindeki Android proje yapısını kontrol edin."
+            echo "ZIP içinde settings.gradle veya settings.gradle.kts bulunamadı."
+            echo "ZIP'in Android proje klasörünü içerdiğinden emin olun."
+            echo "ZIP içindeki dosyalar:"
+            find android_project -maxdepth 4 -type f | head -100
             exit 1
           fi
+
           echo "PROJECT_ROOT=$ROOT" >> "$GITHUB_ENV"
           echo "Gradle proje kökü: $ROOT"
+          test -d "$ROOT/app"
 
       - name: Debug APK oluştur
-        run: gradle --no-daemon -p "$PROJECT_ROOT" assembleDebug
+        run: |
+          cd "$PROJECT_ROOT"
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew --no-daemon assembleDebug
+          else
+            gradle --no-daemon assembleDebug
+          fi
 
       - name: APK dosyasını yükle
         uses: actions/upload-artifact@v4
         with:
           name: Bilgi-Notu-APK
-          path: ${{ env.PROJECT_ROOT }}/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_ROOT }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error

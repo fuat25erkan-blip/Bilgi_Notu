@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Polis Bilgi Notu</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#eef2f7;margin:0;color:#182334}
+header{background:#17365d;color:white;padding:18px;font-size:20px;font-weight:bold}
+main{padding:14px;max-width:760px;margin:auto}.panel{background:white;padding:16px;border-radius:12px;margin:12px 0;box-shadow:0 2px 8px #0001}
+h3{margin:0 0 12px;color:#17365d}label{display:block;font-size:13px;font-weight:bold;margin:10px 0 5px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #c8d2df;border-radius:8px;font-size:16px;background:white}
+textarea{min-height:110px} .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.person{border:1px solid #ccd6e2;border-radius:10px;margin:10px 0;overflow:hidden}
+.personhead{background:#e8eef6;padding:13px;font-weight:bold;display:flex;justify-content:space-between;cursor:pointer}
+.personbody{padding:12px}.personbody.hide{display:none}
+button{border:0;border-radius:9px;padding:12px 15px;font-size:15px;font-weight:bold;background:#17365d;color:white;margin:5px 3px}
+button.secondary{background:#5b6b7d}button.danger{background:#a83232}
+#preview{white-space:pre-wrap;line-height:1.6;border:1px solid #ccd6df;padding:14px;border-radius:8px;background:#fff}
+@media(max-width:500px){.grid{grid-template-columns:1fr}}
+</style></head><body>
+<header>Polis Bilgi Notu Uygulaması</header><main>
+<section class="panel"><h3>Genel Bilgiler</h3>
+<label>Birim</label><input id="unit" value="YOMRA İLÇE EMNİYET MÜDÜRLÜĞÜ">
+<label>Konu</label><input id="topic" placeholder="Olayın konusu">
+<div class="grid"><div><label>Tarih</label><input id="date" type="date"></div><div><label>Saat</label><input id="time" type="time"></div></div>
+<label>Yer</label><div class="grid"><input id="province" placeholder="İl"><input id="district" placeholder="İlçe"></div>
+<div class="grid"><input id="neighborhood" placeholder="Mahalle"><input id="street" placeholder="Cadde / Sokak"></div>
+<div class="grid"><input id="door" placeholder="Kapı no (varsa)"><input id="location" placeholder="Olay yeri / mekân"></div>
+</section>
+<section class="panel"><h3>Olaya Karışan Şahıslar</h3><div id="people"></div><button onclick="addPerson()">+ Olaya Karışan Şahıs Ekle</button></section>
+<section class="panel"><h3>Açıklama</h3><label>Olay anlatımı</label><textarea id="explanation" placeholder="Olayın gelişimi ve yapılan işlemleri yazın"></textarea></section>
+<section class="panel"><h3>Tahkikat Bilgileri</h3><div class="grid"><div><label>Yıl</label><input id="year" value="2026" type="number"></div><div><label>Dosya sıra no</label><input id="seq" value="1250" type="number"></div></div>
+<label>Sonuç / Arz cümlesi</label><textarea id="result">Hazırlanan tahkikat evrakı ikmalen gönderilecektir.</textarea></section>
+<section class="panel"><h3>Doküman Önizleme</h3><button onclick="makePreview()">Dokümanı Oluştur</button><div id="preview"></div><button onclick="copyNote()">Kopyala</button><button onclick="shareNote()">Paylaş</button></section>
+</main>
+<script>
+let count=0;
+function addPerson(){
+ count++;let id=count;
+ let d=document.createElement('div');d.className='person';d.id='person'+id;
+ d.innerHTML=`<div class="personhead" onclick="togglePerson(${id})"><span id="head${id}">Şahıs ${id} · Bilgileri aç</span><span>⌄</span></div>
+ <div class="personbody" id="body${id}">
+ <label>Rol</label><select id="role${id}" onchange="refreshHead(${id})"><option>Müşteki</option><option>Mağdur</option><option>Şüpheli</option><option>Bilgi Sahibi</option><option>Tanık</option><option>Diğer</option></select>
+ <label>Adı Soyadı</label><input id="name${id}" oninput="refreshHead(${id})">
+ <div class="grid"><div><label>Doğum yeri</label><input id="birthplace${id}"></div><div><label>Doğum tarihi / yılı</label><input id="birthdate${id}" placeholder="GG.AA.YYYY veya yıl"></div></div>
+ <label>Nüfusa kayıtlı olduğu yer</label><input id="registry${id}">
+ <div class="grid"><div><label>Olay / kayıt sayısı</label><input id="record${id}" type="number" min="0"></div><div><label>Mesleği</label><input id="job${id}"></div></div>
+ <button class="danger" onclick="removePerson(${id})">Şahsı Sil</button></div>`;
+ document.getElementById('people').appendChild(d);
+}
+function togglePerson(id){document.getElementById('body'+id).classList.toggle('hide');}
+function refreshHead(id){let n=document.getElementById('name'+id).value||'İsimsiz';document.getElementById('head'+id).textContent=document.getElementById('role'+id).value+' · '+n+' (bilgileri aç/kapat';}
+function removePerson(id){document.getElementById('person'+id).remove();}
+function val(id){return document.getElementById(id).value.trim();}
+function makePreview(){
+ let place=[val('province'),val('district'),val('neighborhood'),val('street'),val('door'),val('location')].filter(Boolean).join(' ');
+ let out='MAKAMA ARZ\n'+val('unit')+'\n\nKonu: '+val('topic')+'\nTarih: '+val('date')+'\nSaat: '+val('time')+'\nYer: '+place+'\n\n';
+ document.querySelectorAll('.person').forEach(p=>{let id=p.id.replace('person','');
+ out+=val('role'+id)+': '+val('name'+id)+'\nDoğum yeri/tarihi: '+val('birthplace'+id)+' / '+val('birthdate'+id)+'\nNüfusa kayıtlı olduğu yer: '+val('registry'+id)+'\nKayıt sayısı: '+val('record'+id)+'\nMesleği: '+val('job'+id)+'\n\n';});
+ out+='Açıklama: '+val('explanation')+'\n\n';
+ out+=val('result')+' ('+val('year')+'/'+val('seq')+')\n\nArz ederim.';
+ document.getElementById('preview').textContent=out;
+}
+function copyNote(){makePreview();let t=document.getElementById('preview').textContent;if(window.AndroidBridge)AndroidBridge.copyText(t);else navigator.clipboard.writeText(t);}
+function shareNote(){makePreview();let t=document.getElementById('preview').textContent;if(window.AndroidBridge)AndroidBridge.shareText(t);else if(navigator.share)navigator.share({text:t});}
+document.getElementById('date').value=new Date().toISOString().slice(0,10);
+addPerson();makePreview();
+</script></body></html>

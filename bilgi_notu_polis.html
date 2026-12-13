@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bilgi Notu – Polis</title>
+<style>
+:root{--navy:#082858;--blue:#1255a5;--pale:#eaf3ff;--line:#b9cce4;--text:#13233a}
+*{box-sizing:border-box}body{margin:0;background:#e7eef8;color:var(--text);font:15px Arial,sans-serif}
+header{background:linear-gradient(110deg,#061c42,#124c91);color:white;padding:18px 22px;display:flex;gap:15px;align-items:center;box-shadow:0 3px 12px #0002}
+.crest{font-size:30px}header h1{font-size:23px;margin:0}header small{opacity:.85}
+nav{background:#08234b;color:#fff;display:flex;flex-wrap:wrap;gap:7px;padding:10px}
+nav button{background:#123c73;color:white;border:1px solid #5476a4;border-radius:8px;padding:9px 12px;cursor:pointer}
+main{display:grid;grid-template-columns:minmax(330px,1fr) minmax(350px,1fr);gap:14px;padding:14px;max-width:1500px;margin:auto}
+.panel{background:white;border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden;box-shadow:0 2px 5px #15365b12}
+.phead{background:linear-gradient(#f5f9ff,#dceaff);padding:12px 14px;font-weight:bold;color:#082858;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+.phead .left{display:flex;gap:9px;align-items:center}.pbody{padding:12px}.pbody.closed{display:none}
+label{display:block;font-size:12px;font-weight:bold;margin:8px 0 4px;color:#324d70}
+input,select,textarea{width:100%;padding:9px;border:1px solid #a8bdd6;border-radius:7px;background:#fff;font:inherit;color:#172b45}
+textarea{resize:vertical;min-height:85px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.person{border:1px solid #bfd0e6;border-radius:9px;margin:10px 0;overflow:hidden}
+.personhead{width:100%;border:0;background:#edf5ff;color:#092c5b;padding:11px;display:flex;justify-content:space-between;align-items:center;font-weight:bold;cursor:pointer;text-align:left}
+.personbody{padding:10px;background:#fff}.personbody.hide{display:none}
+button{cursor:pointer}.btn{border:1px solid #9ab3d3;border-radius:8px;padding:10px 13px;background:#f7fbff;color:#0a2b57;font-weight:bold}
+.primary{background:#0b3978;color:#fff;border-color:#0b3978}.save{background:#13803d;color:#fff;border-color:#13803d}.danger{color:#a40000}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.count{background:#ffe85c;color:#102b54;border-radius:15px;padding:2px 8px}
+.paper{background:white;border:1px solid #bdcde0;border-radius:12px;padding:25px;min-height:600px;box-shadow:0 2px 7px #0001;white-space:pre-wrap;line-height:1.65;font-family:Georgia,serif;color:#111}
+.paper h2{text-align:center;font-size:24px;margin:0}.paper h3{text-align:center;margin:7px 0 20px;font-size:17px}.paper hr{border:0;border-top:2px solid #244b82;margin:15px 0}
+.savedlist button{display:block;width:100%;text-align:left;margin:6px 0}
+.status{font-size:12px;color:#47714e;margin-top:8px}
+@media(max-width:850px){main{grid-template-columns:1fr}.paper{min-height:400px}}
+@media print{body{background:white}header,nav,.formcol,.actions,.previewtools{display:none!important}main{display:block;padding:0}.paper{border:0;box-shadow:none}}
+</style>
+</head>
+<body>
+<header><div class="crest">🛡️</div><div><h1>Bilgi Notu – Polis</h1><small>Makama Arz Hazırlama Sistemi</small></div><div style="margin-left:auto">🇹🇷</div></header>
+<nav><button onclick="newNote()">📝 Yeni Not</button><button onclick="showSaved()">📁 Kayıtlı Notlar</button><button onclick="window.print()">🖨️ Yazdır</button><button onclick="copyDoc()">📋 Dokümü Kopyala</button></nav>
+<main>
+<section class="formcol">
+<div class="panel"><div class="phead" onclick="togglePanel(this)"><span class="left">🏛️ Genel Bilgiler</span><span>⌃</span></div><div class="pbody">
+<label>Makam / Birim</label><input id="unit" value="YOMRA İLÇE EMNİYET MÜDÜRLÜĞÜ">
+<label>Konu</label><input id="topic" placeholder="Olayın konusu">
+<div class="grid"><div><label>Tarih</label><input id="date" type="date"></div><div><label>Saat</label><input id="time" type="time"></div></div>
+</div></div>
+<div class="panel"><div class="phead" onclick="togglePanel(this)"><span class="left">📍 Olay Yeri</span><span>⌃</span></div><div class="pbody">
+<div class="grid"><div><label>İl</label><input id="city"></div><div><label>İlçe</label><input id="district"></div></div>
+<label>Mahalle</label><input id="neighborhood">
+<div class="grid"><div><label>Cadde / Sokak</label><input id="street"></div><div><label>Kapı No</label><input id="door"></div></div>
+<label>Mevki / Ayrıntı</label><input id="location">
+</div></div>
+<div class="panel"><div class="phead" onclick="togglePanel(this)"><span class="left">👥 Olaya Karışan Şahıslar <span class="count" id="count">(0)</span></span><span>⌃</span></div><div class="pbody">
+<div class="row"><b>🪪 Kimlik Bilgileri</b><button class="btn primary" onclick="addPerson()">＋ Şahıs Ekle</button></div><div id="people"></div>
+</div></div>
+<div class="panel"><div class="phead" onclick="togglePanel(this)"><span class="left">📝 Açıklama</span><span>⌃</span></div><div class="pbody"><label>Olayın gelişimi / açıklama</label><textarea id="desc" placeholder="Olayın gelişimini ve elde edilen bilgileri yazınız..."></textarea></div></div>
+<div class="panel"><div class="phead" onclick="togglePanel(this)"><span class="left">📂 Tahkikat Bilgileri</span><span>⌃</span></div><div class="pbody"><div class="grid"><div><label>Tahkikat Yılı</label><input id="year" type="number" value="2026"></div><div><label>Dosya Sıra Numarası</label><input id="serial" type="number" value="1250"></div></div></div></div>
+<div class="panel"><div class="phead" onclick="togglePanel(this)"><span class="left">🚩 Sonuç</span><span>⌃</span></div><div class="pbody"><label>Sonuç metni</label><textarea id="result">Hazırlanan 2026/1250 tahkikat evrakı ikmalen gönderilecektir.</textarea></div></div>
+<div class="actions row"><button class="btn" onclick="newNote()">🔄 Formu Temizle</button><button class="btn save" onclick="saveNote()">💾 Kaydet</button><button class="btn primary" onclick="renderDoc()">📄 Doküm Al</button><button class="btn" onclick="window.print()">🖨️ Yazdır</button><button class="btn" onclick="copyDoc()">📤 Kopyala</button></div><div id="status" class="status"></div>
+<div class="panel savedlist" id="savedPanel" style="display:none"><div class="phead">📁 Kayıtlı Notlar</div><div class="pbody" id="savedList"></div></div>
+</section>
+<section><div class="row previewtools" style="margin:0 0 10px"><h2 style="color:#082858;margin:0">📄 Doküm Önizleme</h2><button class="btn" onclick="renderDoc()">↻ Yenile</button></div><div id="paper" class="paper"><h2>MAKAMA ARZ</h2><h3>YOMRA İLÇE EMNİYET MÜDÜRLÜĞÜ</h3><hr>Form bilgileri girildiğinde doküm önizlemesi burada oluşturulur.</div></section>
+</main>
+<script>
+let persons=[];
+const ids=['unit','topic','date','time','city','district','neighborhood','street','door','location','desc','year','serial','result'];
+function togglePanel(head){let body=head.nextElementSibling;body.classList.toggle('closed');head.lastElementChild.textContent=body.classList.contains('closed')?'⌄':'⌃'}
+function addPerson(data={}){let id=Date.now()+Math.random();persons.push({id,...data});drawPeople()}
+function drawPeople(){let host=document.getElementById('people');host.innerHTML='';document.getElementById('count').textContent='('+persons.length+')';persons.forEach((p,i)=>{let card=document.createElement('div');card.className='person';card.innerHTML=`<button class="personhead"><span>⌄ ${i+1}. ${p.role||'Şahıs'} – ${p.name||'Yeni şahıs'}</span><span>✏️　🗑️</span></button><div class="personbody"><label>Şahsın Konumu</label><select data-k="role"><option>Mağdur</option><option>Müşteki</option><option>Şüpheli</option><option>Bilgi Sahibi</option><option>Tanık</option><option>Diğer</option></select><label>Adı Soyadı</label><input data-k="name" placeholder="Adı Soyadı"><div class="grid"><div><label>Doğum Yeri</label><input data-k="birth"></div><div><label>Doğum Tarihi / Yılı</label><input data-k="birthdate"></div></div><label>Nüfusa Kayıtlı Yer</label><input data-k="registry"><div class="grid"><div><label>Olay Kaydı Sayısı</label><input data-k="record"></div><div><label>Mesleği</label><input data-k="job"></div></div><button class="btn danger" style="margin-top:10px">Şahsı Sil</button></div>`;let head=card.querySelector('.personhead'),body=card.querySelector('.personbody');head.onclick=()=>{body.classList.toggle('hide');head.firstElementChild.textContent=(body.classList.contains('hide')?'› ':'⌄ ')+(i+1)+'. '+(p.role||'Şahıs')+' – '+(p.name||'Yeni şahıs')};card.querySelectorAll('[data-k]').forEach(el=>{el.value=p[el.dataset.k]||'';el.oninput=()=>{p[el.dataset.k]=el.value;renderDoc();head.firstElementChild.textContent='⌄ '+(i+1)+'. '+(p.role||'Şahıs')+' – '+(p.name||'Yeni şahıs')}});card.querySelector('select').onchange=e=>{p.role=e.target.value;renderDoc();head.firstElementChild.textContent='⌄ '+(i+1)+'. '+p.role+' – '+(p.name||'Yeni şahıs')};card.querySelector('.danger').onclick=()=>{persons=persons.filter(x=>x.id!==p.id);drawPeople();renderDoc()};host.appendChild(card)})}
+function getData(){let d={};ids.forEach(id=>d[id]=document.getElementById(id).value);d.persons=persons;return d}
+function setData(d){ids.forEach(id=>{if(d[id]!==undefined)document.getElementById(id).value=d[id]});persons=d.persons||[];drawPeople();renderDoc()}
+function renderDoc(){let d=getData(),date=d.date?d.date.split('-').reverse().join('.'):'',place=[d.neighborhood,d.street,d.door,d.location,d.district,d.city].filter(Boolean).join(', ');let out=`<h2>MAKAMA ARZ</h2><h3>${esc(d.unit)}</h3><hr><b>Konu:</b> ${esc(d.topic)}<br><b>Tarih:</b> ${esc(date)}<br><b>Saat:</b> ${esc(d.time)}<br><b>Yer:</b> ${esc(place)}<br><br>`;d.persons.forEach((p,i)=>out+=`▪ <b>${esc(p.role||'Şahıs')}:</b> ${esc(p.name)} (${esc(p.birth)} – ${esc(p.birthdate)} doğumlu, ${esc(p.registry)} nüfusuna kayıtlı, ${esc(p.record)} olay kaydı, ${esc(p.job)})<br><br>`);out+=`<b>Açıklama:</b> ${esc(d.desc)}<br><br>${esc(d.result).replace(/2026\\/1250/g,esc(d.year+'/'+d.serial))}<br><br><b>Arz ederim.</b>`;document.getElementById('paper').innerHTML=out}
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function saveNote(){let all=JSON.parse(localStorage.getItem('polisBilgiNotlari')||'[]'),d=getData();d.savedAt=new Date().toLocaleString('tr-TR');d.id=Date.now();all.unshift(d);localStorage.setItem('polisBilgiNotlari',JSON.stringify(all));document.getElementById('status').textContent='✓ Not bu tarayıcıda kaydedildi: '+d.savedAt;showSaved()}
+function showSaved(){let panel=document.getElementById('savedPanel'),list=document.getElementById('savedList'),all=JSON.parse(localStorage.getItem('polisBilgiNotlari')||'[]');panel.style.display='block';list.innerHTML='';all.forEach(d=>{let b=document.createElement('button');b.className='btn';b.textContent=(d.topic||'Konu belirtilmedi')+' — '+(d.date||'')+' '+(d.savedAt||'');b.onclick=()=>setData(d);list.appendChild(b);let del=document.createElement('button');del.className='btn danger';del.textContent='Sil';del.onclick=()=>{localStorage.setItem('polisBilgiNotlari',JSON.stringify(all.filter(x=>x.id!==d.id)));showSaved()};list.appendChild(del)})}
+function newNote(){if(!confirm('Yeni boş not açılsın mı?'))return;ids.forEach(id=>document.getElementById(id).value='');document.getElementById('unit').value='YOMRA İLÇE EMNİYET MÜDÜRLÜĞÜ';document.getElementById('year').value='2026';document.getElementById('serial').value='';document.getElementById('result').value='Hazırlanan tahkikat evrakı ikmalen gönderilecektir.';persons=[];drawPeople();renderDoc()}
+async function copyDoc(){try{await navigator.clipboard.writeText(document.getElementById('paper').innerText);alert('Doküm kopyalandı.')}catch(e){alert('Kopyalama desteklenmedi. Doküm metnini seçip kopyalayabilirsiniz.')}} 
+ids.forEach(id=>document.getElementById(id).addEventListener('input',renderDoc));addPerson();renderDoc();
+</script>
+</body></html>

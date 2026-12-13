@@ -21,15 +21,18 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Gradle 8.7 kur
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
       - name: Android SDK ortamını hazırla
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> $GITHUB_ENV
 
-      - name: Gradle ile APK oluştur
-        run: |
-          chmod +x ./gradlew
-          ./gradlew assembleDebug
+      - name: APK oluştur
+        run: gradle assembleDebug
 
       - name: APK dosyasını yükle
         uses: actions/upload-artifact@v4
